@@ -1,0 +1,2 @@
+create database project_react_native_lumo;
+use project_react_native_lumo;
