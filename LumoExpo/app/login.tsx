@@ -1,175 +1,186 @@
+import BackButton from "@/components/ui/BackButton";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 
 export default function LoginScreen() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const router = useRouter();
 
   const handleLogin = () => {
-    // TODO: call API login
     console.log("Login with:", { identifier, password });
+    router.replace("/(tabs)");
   };
 
   const handleCreateAccount = () => {
-    // TODO: điều hướng sang màn đăng ký, ví dụ:
-    // router.push("/register");
+    router.replace("/register");
     console.log("Go to register");
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      {/* Logo + tên app */}
-      <View style={styles.logoWrapper}>
-        <View style={styles.logoCircle}>
-          <Text style={styles.logoLetter}>L</Text>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <BackButton />
         </View>
-        <Text style={styles.appName}>Lumo</Text>
-        <Text style={styles.slogan}>Light up every connection.</Text>
-      </View>
 
-      {/* Form */}
-      <View style={styles.form}>
-        <TextInput
-          style={styles.input}
-          placeholder="Số di động hoặc email"
-          placeholderTextColor="#9BA3B4"
-          value={identifier}
-          onChangeText={setIdentifier}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Mật khẩu"
-          placeholderTextColor="#9BA3B4"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
+        {/* Logo */}
+        <View style={styles.logoWrapper}>
+          <Image
+            source={require("@/assets/logo/app-logo-02.png")}
+            style={styles.logo}
+          />
+        </View>
 
-        <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-          <Text style={styles.loginButtonText}>Đăng nhập</Text>
-        </TouchableOpacity>
+        {/* Form */}
+        <View style={styles.form}>
+          <Text style={styles.title}>Login</Text>
+          <Text style={styles.subtitle}>
+            Log in to continue connecting with your friends on Lumo.
+          </Text>
 
-        <TouchableOpacity>
-          <Text style={styles.forgotText}>Quên mật khẩu?</Text>
-        </TouchableOpacity>
-      </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Email or phone number"
+            placeholderTextColor="#9CA3AF"
+            value={identifier}
+            onChangeText={setIdentifier}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            placeholderTextColor="#9CA3AF"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
 
-      {/* Khu vực dưới cùng */}
-      <View style={styles.bottomArea}>
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={handleCreateAccount}
-        >
-          <Text style={styles.createButtonText}>Tạo tài khoản mới</Text>
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+            <Text style={styles.loginButtonText}>Login</Text>
+          </TouchableOpacity>
 
-        <Text style={styles.footerBrand}>© Lumo</Text>
-      </View>
-    </KeyboardAvoidingView>
+          <TouchableOpacity>
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Bottom */}
+        <View style={styles.bottomArea}>
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={handleCreateAccount}
+          >
+            <Text style={styles.createButtonText}>Create an account</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.footerBrand}>© Lumo</Text>
+        </View>
+      </KeyboardAvoidingView>
+    </TouchableWithoutFeedback>
   );
 }
 
-const BG_DARK = "#050816"; // nền tối kiểu Messenger
-const BLUE = "#57B8FF"; // xanh lam nhạt (brand)
-const PURPLE = "#B095FF"; // tím nhạt (accent)
+const PRIMARY = "#2e8a8a";
+const BG = "#f8f6f6";
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_DARK,
+    backgroundColor: BG,
     paddingHorizontal: 24,
-    paddingTop: 64,
-    paddingBottom: 32,
+    paddingTop: 48,
+    paddingBottom: 24,
     justifyContent: "space-between",
+  },
+  header: {
+    marginBottom: 8,
   },
   logoWrapper: {
     alignItems: "center",
-    gap: 8,
+    marginBottom: 16,
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: BLUE,
-    borderWidth: 3,
-    borderColor: PURPLE,
+  logo: {
+    width: 260,
+    resizeMode: "contain",
   },
-  logoLetter: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "#FFFFFF",
-  },
-  appName: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    // sau này ông load font Poppins/Nunito thì chỉ cần set fontFamily ở đây
-  },
-  slogan: {
-    fontSize: 13,
-    color: "#9BA3B4",
-    marginTop: 2,
-  },
+
   form: {
     gap: 12,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#111827",
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#6B7280",
+    marginBottom: 16,
   },
   input: {
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 16,
-    backgroundColor: "#111827",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#1F2937",
-    color: "#FFFFFF",
+    borderColor: "#D1D5DB",
+    color: "#111827",
     fontSize: 15,
   },
+
   loginButton: {
     height: 48,
     borderRadius: 999,
-    backgroundColor: BLUE,
+    backgroundColor: PRIMARY,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 12,
   },
   loginButtonText: {
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
   },
+
   forgotText: {
-    marginTop: 8,
+    marginTop: 10,
     alignSelf: "center",
-    color: "#E5E7EB",
+    color: "#4B5563",
     fontSize: 14,
   },
+
   bottomArea: {
     alignItems: "center",
     gap: 12,
+    marginTop: 16,
   },
   createButton: {
     height: 46,
     borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: BLUE,
+    backgroundColor: "#111827",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 32,
   },
   createButtonText: {
-    color: BLUE,
+    color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "600",
   },

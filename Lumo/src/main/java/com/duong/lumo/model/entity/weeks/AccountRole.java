@@ -1,6 +1,7 @@
 package com.duong.lumo.model.entity.weeks;
 
-import com.cloudinary.provisioning.Account;
+import com.duong.lumo.model.entity.Account;
+import com.duong.lumo.model.entity.Role;
 import com.duong.lumo.model.entity.ids.AccountRoleId;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -35,7 +36,6 @@ public class AccountRole {
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_accountrole_role")
     )
-
     private Role role;
 }
 
