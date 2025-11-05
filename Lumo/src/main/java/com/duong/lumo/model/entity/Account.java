@@ -4,9 +4,7 @@ import com.duong.lumo.model.entity.weeks.AccountRole;
 import com.duong.lumo.model.enums.AccountStatus;
 import com.duong.lumo.model.enums.PresenceStatus;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -19,6 +17,8 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Account extends BaseObject {
 
     @Column(name = "full_name", nullable = false, length = 150)
@@ -58,6 +58,14 @@ public class Account extends BaseObject {
 
     @Column(name = "is_email_verified", nullable = false)
     private boolean emailVerified = false;
+
+    @Column(name = "last_email_changed_at")
+    private LocalDateTime lastEmailChangedAt;
+
+    @Column(name = "last_phone_changed_at")
+    private LocalDateTime lastPhoneChangedAt;
+
+
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

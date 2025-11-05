@@ -79,14 +79,14 @@ export default function Index() {
           style={styles.primaryButton}
           onPress={() => handleNavigation("/login")}
         >
-          <Text style={styles.primaryButtonText}>Đăng nhập</Text>
+          <Text style={styles.primaryButtonText}>Login</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.secondaryButton}
           onPress={() => handleNavigation("/register")}
         >
-          <Text style={styles.secondaryButtonText}>Tạo tài khoản mới</Text>
+          <Text style={styles.secondaryButtonText}>Create an account</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -145,6 +145,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 20,
     paddingHorizontal: 16,
+  },
+  slideTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#111827",
+    marginBottom: 8,
+    textAlign: "center",
   },
 
   dotsRow: {

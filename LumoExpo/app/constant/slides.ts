@@ -8,22 +8,23 @@ export type Slide = {
 export const slides: Slide[] = [
   {
     id: "1",
-    title: "Gọi video ổn định",
+    title: "Chat Effortlessly",
     description:
-      "Trò chuyện thật đã với hình ảnh sắc nét, tiếng chất, âm chuẩn dưới mọi điều kiện mạng.",
-    color: "#57B8FF",
+      "Send messages instantly with a smooth, distraction-free chatting experience.",
+    color: "#1F1F1F",
   },
   {
     id: "2",
-    title: "Kết nối mọi lúc",
-    description: "Nhắn tin, gọi điện, học nhóm… tất cả trong một nơi duy nhất.",
-    color: "#B095FF",
+    title: "Share Moments Fast",
+    description:
+      "Send photos, videos, and memories in just a second — because every moment counts.",
+    color: "#2e8a8a",
   },
   {
     id: "3",
-    title: "Light up every connection.",
+    title: "Connect with the World",
     description:
-      "Giữ liên lạc với bạn bè, đồng đội và giảng viên thật nhẹ nhàng.",
-    color: "#57B8FF",
+      "Make friends everywhere, from your class to across the globe — stay close no matter the distance.",
+    color: "#4db6b6",
   },
 ];
