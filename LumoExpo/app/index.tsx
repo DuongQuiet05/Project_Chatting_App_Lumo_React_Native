@@ -12,7 +12,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Slide, slides } from "./constant/slides";
+import { Slide, slides } from "../constant/slides";
+import SplashScreen from "./splash";
 
 const { width } = Dimensions.get("window");
 export default function Index() {
@@ -41,6 +42,7 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <SplashScreen></SplashScreen>
       {/* Top bar: logo */}
       <View style={styles.topBar}>
         <Image
