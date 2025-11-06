@@ -1,7 +1,8 @@
 import { useTokenValidator } from "@/utils/auth/TokenValidator";
+import AntDesign from "@expo/vector-icons/AntDesign";
+import Entypo from "@expo/vector-icons/Entypo";
 import { Tabs, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-
 export default function TabLayout() {
   const { validateToken } = useTokenValidator();
   const router = useRouter();
@@ -28,14 +29,28 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: "red",
         headerShown: false,
+        tabBarActiveTintColor: "#2e8a8a",
+        tabBarInactiveTintColor: "#999",
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: "Chat",
+          tabBarIcon: ({ color }) => (
+            <AntDesign name="message" size={22} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Menu",
+          tabBarIcon: ({ color }) => (
+            <Entypo name="menu" size={32} color={color} />
+          ),
         }}
       />
     </Tabs>
