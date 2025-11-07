@@ -3,6 +3,9 @@ package com.duong.lumo.controller;
 import com.duong.lumo.constants.ConstantsValue;
 import com.duong.lumo.dto.request.friendship.*;
 import com.duong.lumo.dto.response.ApiResponse;
+import com.duong.lumo.dto.response.account.AccountResponse;
+import com.duong.lumo.dto.response.friendship.FriendRequestItemResponse;
+import com.duong.lumo.dto.response.page.PaginationResponse;
 import com.duong.lumo.security.principle.AccountPrincipal;
 import com.duong.lumo.services.FriendshipService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,10 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(
@@ -92,4 +92,51 @@ public class FriendshipController {
     ) {
         return friendshipService.unfriend(request, principal);
     }
+
+
+    @Operation(
+            summary = "List incoming friend requests",
+            description = "Get paginated list of pending friend requests sent to the current user."
+    )
+    @GetMapping("/friend-requests")
+    public ApiResponse<PaginationResponse<FriendRequestItemResponse>> getIncomingFriendRequests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal AccountPrincipal principal
+    ) {
+        return friendshipService.getIncomingFriendRequests(page, size, principal);
+    }
+
+
+    @Operation(
+            summary = "List friends",
+            description = "Get paginated list of accepted friends for the current user."
+    )
+    @GetMapping("/friends")
+    public ApiResponse<PaginationResponse<AccountResponse>> getFriends(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal AccountPrincipal principal
+    ) {
+        return friendshipService.getFriends(page, size, principal);
+    }
+
+    @Operation(
+            summary = "Search friends by name",
+            description = "Search in the current user's friends by full name or display name, with pagination."
+    )
+    @GetMapping("/friends/search")
+    public ApiResponse<PaginationResponse<AccountResponse>> searchFriends(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal AccountPrincipal principal
+    ) {
+        return friendshipService.searchFriendsByName(keyword, page, size, principal);
+    }
 }
+
+
