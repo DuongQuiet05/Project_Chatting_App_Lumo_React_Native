@@ -14,7 +14,7 @@ import com.duong.lumo.model.enums.AccountChangeType;
 import com.duong.lumo.repository.account.AccountChangeRequestRepo;
 import com.duong.lumo.repository.account.AccountRepo;
 import com.duong.lumo.repository.account.AccountVerifyRepo;
-import com.duong.lumo.security.principle.AccountPrincipal;
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 import com.duong.lumo.services.AccountService;
 import com.duong.lumo.services.impl.auth.EmailService;
 import com.duong.lumo.utils.OtpUtil;

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>WebSocket Chat Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 16px;
+        }
+        .row {
+            margin-bottom: 8px;
+        }
+        label {
+            display: inline-block;
+            width: 120px;
+        }
+        input[type="text"], input[type="number"], textarea {
+            padding: 4px 8px;
+            width: 400px;
+        }
+        button {
+            padding: 4px 10px;
+            margin-left: 4px;
+        }
+        #log {
+            margin-top: 16px;
+            border: 1px solid #ccc;
+            padding: 8px;
+            height: 260px;
+            overflow: auto;
+            background: #111;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .status {
+            font-weight: bold;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+<h1>WebSocket Chat Test</h1>
+
+<div class="row">
+    <label>Access Token:</label>
+    <input id="token" type="text" placeholder="Paste JWT access token ở đây" />
+</div>
+
+<div class="row">
+    <label>Room ID:</label>
+    <input id="roomId" type="number" value="1" />
+</div>
+
+<div class="row">
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+    <span class="status" id="status">DISCONNECTED</span>
+</div>
+
+<hr />
+
+<div class="row">
+    <label>Message:</label>
+    <input id="messageInput" type="text" placeholder="Nhập tin nhắn..." />
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    let stompClient = null;
+    let currentRoomId = null;
+
+    function log(message) {
+        const logEl = document.getElementById("log");
+        const time = new Date().toISOString();
+        logEl.textContent += `[${time}] ${message}\n`;
+        logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStatus(text) {
+        document.getElementById("status").textContent = text;
+    }
+
+    function connect() {
+        const token = document.getElementById("token").value.trim();
+        const roomIdInput = document.getElementById("roomId").value;
+
+        if (!token) {
+            alert("Nhớ dán JWT access token vào nhé!");
+            return;
+        }
+
+        if (!roomIdInput) {
+            alert("Nhập Room ID đi bạn ơi!");
+            return;
+        }
+
+        currentRoomId = roomIdInput;
+
+        const socket = new SockJS("/ws-chat"); // endpoint từ WebSocketConfig
+        stompClient = Stomp.over(socket);
+
+        // Bớt spam log nếu muốn
+        // stompClient.debug = null;
+
+        const headers = {
+            Authorization: "Bearer " + token
+        };
+
+        log("Connecting to WebSocket...");
+        setStatus("CONNECTING");
+
+        stompClient.connect(
+            headers,
+            function (frame) {
+                log("CONNECTED: " + frame);
+                setStatus("CONNECTED");
+
+                const topic = "/topic/room." + currentRoomId;
+                stompClient.subscribe(topic, function (message) {
+                    try {
+                        const body = JSON.parse(message.body);
+                        log("RECEIVED from " + topic + ": " + JSON.stringify(body));
+                    } catch (e) {
+                        log("RECEIVED (raw) from " + topic + ": " + message.body);
+                    }
+                });
+
+                log("SUBSCRIBED to " + topic);
+            },
+            function (error) {
+                log("ERROR on connect: " + error);
+                setStatus("ERROR");
+            }
+        );
+    }
+
+    function disconnect() {
+        if (stompClient && stompClient.connected) {
+            stompClient.disconnect(() => {
+                log("Disconnected.");
+                setStatus("DISCONNECTED");
+            });
+        } else {
+            setStatus("DISCONNECTED");
+        }
+    }
+
+    function sendMessage() {
+        if (!stompClient || !stompClient.connected) {
+            log("Not connected!");
+            alert("Chưa connect WebSocket mà đòi send hả bạn 😏");
+            return;
+        }
+
+        const content = document.getElementById("messageInput").value;
+        if (!content.trim()) {
+            alert("Nhập nội dung tin nhắn đi.");
+            return;
+        }
+
+        const body = {
+            roomId: parseInt(currentRoomId, 10),
+            content: content,
+            type: "TEXT",        // dùng TEXT cho test
+            attachmentUrl: null  // theo option 1: TEXT thì null
+        };
+
+        stompClient.send("/app/chat.send", {}, JSON.stringify(body));
+        log("SENT to /app/chat.send: " + JSON.stringify(body));
+        document.getElementById("messageInput").value = "";
+    }
+</script>
+</body>
+</html>

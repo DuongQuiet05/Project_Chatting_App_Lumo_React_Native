@@ -1,5 +1,6 @@
 import { LoginRequest } from "@/interface/dto/request/account/loginRequest";
 import { LoginData } from "@/interface/dto/response/account/loginDataResponse";
+import { MeProfile } from "@/interface/dto/response/account/meProfileResponse";
 import { clearAccessToken, getAccessToken } from "@/utils/auth/authStorage";
 import { API_VERSION } from "./../constant/apiConstanst";
 import { RegisterRequest } from "./../interface/dto/request/account/registerRequest";
@@ -55,4 +56,14 @@ export async function logoutAccount(): Promise<ApiResponse<string>> {
     // Xử lý lỗi nếu có
     throw new Error(error?.response?.data?.message || "Logout failed.");
   }
+}
+
+export async function getMeProfile(): Promise<MeProfile> {
+  const res = await axiosInstance.get<ApiResponse<MeProfile>>("/accounts/me");
+
+  if (!res.data.success || !res.data.data) {
+    throw new Error(res.data.message || "Failed to load profile");
+  }
+
+  return res.data.data;
 }

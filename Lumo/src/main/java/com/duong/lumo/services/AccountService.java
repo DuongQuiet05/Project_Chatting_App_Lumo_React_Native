@@ -5,12 +5,8 @@ import com.duong.lumo.dto.request.account.ChangePhoneRequest;
 import com.duong.lumo.dto.request.account.UpdateProfileRequest;
 import com.duong.lumo.dto.request.account.VerifyOtpRequest;
 import com.duong.lumo.dto.response.ApiResponse;
-import com.duong.lumo.dto.response.account.AccountResponse;
 import com.duong.lumo.dto.response.account.MeProfileResponse;
-import com.duong.lumo.model.enums.AccountStatus;
-import com.duong.lumo.security.principle.AccountPrincipal;
-
-import java.util.List;
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 
 public interface AccountService {
     ApiResponse<MeProfileResponse> getCurrentAccount(AccountPrincipal principal);

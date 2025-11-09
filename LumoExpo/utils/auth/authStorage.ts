@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const ACCESS_TOKEN_KEY = "access_token_v1";
+export const ACCESS_TOKEN_KEY = "access_token_v1";
 
 export async function setAccessToken(token: string) {
   await AsyncStorage.setItem(ACCESS_TOKEN_KEY, token);
