@@ -52,5 +52,7 @@ const host =
 const BACKEND_PORT = 8080;
 
 export const BASE_URL = `http://${host}:${BACKEND_PORT}`;
-
+export const WS_URL =
+  BASE_URL.replace(/^http/, "ws").replace(/\/api\/v1\/?$/, "") +
+  "/ws-chat/websocket";
 // console.log("BASE_URL =", BASE_URL);

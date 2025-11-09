@@ -5,7 +5,7 @@ import com.duong.lumo.dto.response.ApiResponse;
 import com.duong.lumo.dto.response.account.AccountResponse;
 import com.duong.lumo.dto.response.friendship.FriendRequestItemResponse;
 import com.duong.lumo.dto.response.page.PaginationResponse;
-import com.duong.lumo.security.principle.AccountPrincipal;
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 
 public interface FriendshipService {
     ApiResponse<String> sendFriendRequest(SendFriendRequest request, AccountPrincipal principal);

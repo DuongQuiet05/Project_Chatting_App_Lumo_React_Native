@@ -1,12 +1,12 @@
 package com.duong.lumo.controller;
 
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 import com.duong.lumo.constants.ConstantsValue;
 import com.duong.lumo.dto.request.friendship.block.BlockAccountRequest;
 import com.duong.lumo.dto.request.friendship.block.UnblockAccountRequest;
 import com.duong.lumo.dto.response.ApiResponse;
 import com.duong.lumo.dto.response.friendship.block.BlockedAccountResponse;
 import com.duong.lumo.dto.response.page.PaginationResponse;
-import com.duong.lumo.security.principle.AccountPrincipal;
 import com.duong.lumo.services.BlockedAccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

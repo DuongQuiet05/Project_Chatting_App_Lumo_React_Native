@@ -16,7 +16,7 @@ import com.duong.lumo.model.enums.FriendshipStatus;
 import com.duong.lumo.repository.account.AccountRepo;
 import com.duong.lumo.repository.friendship.BlockedAccountRepo;
 import com.duong.lumo.repository.friendship.FriendshipRepo;
-import com.duong.lumo.security.principle.AccountPrincipal;
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 import com.duong.lumo.services.FriendshipService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;

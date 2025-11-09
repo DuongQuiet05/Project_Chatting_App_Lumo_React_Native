@@ -59,6 +59,9 @@ dependencies {
     // validate
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
+    //chat realtime
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
 }
 
 tasks.named('test') {

@@ -1,12 +1,12 @@
 package com.duong.lumo.controller;
 
+import com.duong.lumo.config.security.principle.AccountPrincipal;
 import com.duong.lumo.constants.ConstantsValue;
 import com.duong.lumo.dto.request.friendship.*;
 import com.duong.lumo.dto.response.ApiResponse;
 import com.duong.lumo.dto.response.account.AccountResponse;
 import com.duong.lumo.dto.response.friendship.FriendRequestItemResponse;
 import com.duong.lumo.dto.response.page.PaginationResponse;
-import com.duong.lumo.security.principle.AccountPrincipal;
 import com.duong.lumo.services.FriendshipService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
