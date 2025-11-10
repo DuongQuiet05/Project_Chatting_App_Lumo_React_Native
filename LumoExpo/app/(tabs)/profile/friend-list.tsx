@@ -1,9 +1,11 @@
 // FriendListScreen.tsx
+import FriendSuggestionsModal from "@/components/profile/friend/FriendSuggestionsModal";
 import BackButton from "@/components/ui/BackButton";
 import { useFriendsList } from "@/hooks/friendship/friendship.hooks";
 import { AccountResponse } from "@/interface/dto/response/account/accountResponse";
 import { PROFILE_COLORS as COLORS } from "@/theme/profileTheme";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -68,6 +70,14 @@ const FriendListScreen: React.FC = () => {
   const [searchInput, setSearchInput] = useState("");
   // keyword: text thực sự dùng để gọi API
   const [keyword, setKeyword] = useState<string | undefined>(undefined);
+  const [isSuggestionModalVisible, setSuggestionModalVisible] = useState(false);
+
+  const handleOpenSuggestions = () => {
+    setSuggestionModalVisible(true);
+  };
+  const handleCloseSuggestions = () => {
+    setSuggestionModalVisible(false);
+  };
 
   const {
     friends,
@@ -105,11 +115,6 @@ const FriendListScreen: React.FC = () => {
     fetchNextPage();
   };
 
-  const handlePressAddFriend = () => {
-    // TODO: điều hướng đến màn hình "Add friend" / "Find friend"
-    console.log("Go to Add Friend screen");
-  };
-
   const renderHeader = () => (
     <View style={styles.header}>
       <View style={styles.headerSide}>
@@ -122,7 +127,7 @@ const FriendListScreen: React.FC = () => {
 
       <View style={styles.headerSideRight}>
         <TouchableOpacity
-          onPress={handlePressAddFriend}
+          onPress={handleOpenSuggestions}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Feather name="plus-circle" size={24} color={COLORS.primary} />
@@ -165,8 +170,8 @@ const FriendListScreen: React.FC = () => {
   );
 
   const renderItem = ({ item }: { item: AccountResponse }) => {
-    const name = item.fullName || item.displayName || "User";
-    const username = item.displayName ? `@${item.displayName}` : "";
+    const name = item.displayName || item.fullName || "User";
+    const username = item.email ? `@${item.email.split("@")[0]}` : "";
 
     return (
       <View style={styles.friendItem}>
@@ -178,7 +183,10 @@ const FriendListScreen: React.FC = () => {
         </View>
 
         {/* Info */}
-        <View style={styles.friendInfo}>
+        <TouchableOpacity
+          onPress={() => router.push("/profile/conversation-info")}
+          style={styles.friendInfo}
+        >
           <Text style={styles.friendName} numberOfLines={1}>
             {name}
           </Text>
@@ -187,7 +195,7 @@ const FriendListScreen: React.FC = () => {
               {username}
             </Text>
           ) : null}
-        </View>
+        </TouchableOpacity>
 
         {/* Actions */}
         <View style={styles.actionRow}>
@@ -235,7 +243,7 @@ const FriendListScreen: React.FC = () => {
         <Text style={styles.emptyText}>You dont have any friends yet.</Text>
         <TouchableOpacity
           style={styles.addFriendButton}
-          onPress={handlePressAddFriend}
+          onPress={handleOpenSuggestions}
         >
           <Text style={styles.addFriendButtonText}>Add friend</Text>
         </TouchableOpacity>
@@ -281,6 +289,11 @@ const FriendListScreen: React.FC = () => {
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.3}
       />
+
+      <FriendSuggestionsModal
+        visible={isSuggestionModalVisible}
+        onClose={handleCloseSuggestions}
+      />
     </SafeAreaView>
   );
 };
@@ -292,27 +305,23 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 16,
-    paddingTop: 8,
     paddingBottom: 8,
     flexDirection: "row",
     alignItems: "center",
   },
-  headerSide: {
-    width: 32,
-    alignItems: "flex-start",
-  },
+  headerSide: {},
   headerSideRight: {
     width: 32,
     alignItems: "flex-end",
   },
   headerTitleWrapper: {
     flex: 1,
-    alignItems: "center",
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "600",
     color: COLORS.primaryDarkText,
+    textAlign: "center",
   },
   searchContainer: {
     paddingHorizontal: 16,

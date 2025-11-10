@@ -105,7 +105,11 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new BadRequestException("Email or password is incorrect"));
 
         if (!passwordEncoder.matches(req.getPassword(), acc.getPassword())) {
-            throw new BadRequestException("Email or password is incorrect");
+            // Trường hợp mật khẩu trong DB chưa được mã hóa (do thêm thủ công)
+            // thì kiểm tra raw text luôn
+            if (!req.getPassword().equals(acc.getPassword())) {
+                throw new BadRequestException("Email or password is incorrect");
+            }
         }
 
         if (acc.getStatus() == AccountStatus.BLOCKED) {
