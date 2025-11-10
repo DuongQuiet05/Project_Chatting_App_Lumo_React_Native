@@ -1,3 +1,4 @@
+// src/screens/profile/ProfileScreen.tsx
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -18,6 +19,7 @@ import ProfileContactSection from "@/components/profile/ProfileContactSection";
 import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard";
 import ProfileSecuritySection from "@/components/profile/ProfileSecuritySection";
 import ProfileStatsRow from "@/components/profile/ProfileStatsRow";
+import LogoutButton from "@/components/ui/LogoutButton"; // ⬅️ thêm dòng này
 import { PROFILE_COLORS as COLORS } from "@/theme/profileTheme";
 import { useRouter } from "expo-router";
 
@@ -169,11 +171,16 @@ const ProfileScreen: React.FC = () => {
         />
 
         <ProfileActivitySection
-          onPressFriends={() => {
-            console.log("gg");
-            router.push("/profile/friend-list");
-          }}
+          onPressFriends={() => router.push("/profile/friend-list")}
+          onPressFriendRequests={() =>
+            router.push("/profile/friend-request-list")
+          }
         />
+
+        {/* Logout section ở dưới cùng */}
+        <View style={styles.logoutSection}>
+          <LogoutButton />
+        </View>
       </ScrollView>
 
       <ProfileBottomSheet
@@ -258,6 +265,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
+  },
+  logoutSection: {
+    marginTop: 24,
+    marginBottom: 8,
   },
 });
 

@@ -7,6 +7,7 @@ import com.duong.lumo.dto.response.ApiResponse;
 import com.duong.lumo.dto.response.account.AccountResponse;
 import com.duong.lumo.dto.response.friendship.FriendRequestItemResponse;
 import com.duong.lumo.dto.response.page.PaginationResponse;
+import com.duong.lumo.services.FriendSuggestionService;
 import com.duong.lumo.services.FriendshipService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 public class FriendshipController {
 
     private final FriendshipService friendshipService;
+    private final FriendSuggestionService friendSuggestionService;
 
     @Operation(
             summary = "Send friend request",
@@ -136,6 +138,36 @@ public class FriendshipController {
             @AuthenticationPrincipal AccountPrincipal principal
     ) {
         return friendshipService.searchFriendsByName(keyword, page, size, principal);
+    }
+
+
+    @Operation(
+            summary = "Friend suggestions",
+            description = "Get paginated suggestions of accounts you may know."
+    )
+    @GetMapping("/suggestions")
+    public ApiResponse<PaginationResponse<AccountResponse>> getFriendSuggestions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal AccountPrincipal principal
+    ) {
+        return friendSuggestionService.getFriendSuggestions(page, size, principal);
+    }
+
+    @Operation(
+            summary = "Search friend suggestions by name",
+            description = "Search in friend suggestions by full name or display name."
+    )
+    @GetMapping("/suggestions/search")
+    public ApiResponse<PaginationResponse<AccountResponse>> searchFriendSuggestions(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal AccountPrincipal principal
+    ) {
+        return friendSuggestionService.searchFriendSuggestions(keyword, page, size, principal);
     }
 }
 

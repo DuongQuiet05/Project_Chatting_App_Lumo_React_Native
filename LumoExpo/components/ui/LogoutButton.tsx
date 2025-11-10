@@ -1,18 +1,30 @@
-// components/ui/LogoutButton.tsx
 import { logoutAccount } from "@/apis/account.api";
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Alert, StyleSheet, Text, TouchableOpacity } from "react-native";
 
 const LogoutButton: React.FC = () => {
   const router = useRouter();
 
+  const handleConfirmLogout = () => {
+    Alert.alert(
+      "Confirm Logout",
+      "Are you sure you want to log out of your account?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: handleLogout, // nếu chọn Logout thì gọi hàm thật
+        },
+      ]
+    );
+  };
+
   const handleLogout = async () => {
     try {
-      // Gọi hàm logoutAccount để gửi request đến API và logout
       const response = await logoutAccount();
 
-      // Sau khi logout thành công, điều hướng về màn hình login
       if (response.success) {
         router.replace("/login");
       } else {
@@ -24,7 +36,7 @@ const LogoutButton: React.FC = () => {
   };
 
   return (
-    <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+    <TouchableOpacity style={styles.logoutButton} onPress={handleConfirmLogout}>
       <Text style={styles.logoutButtonText}>Logout</Text>
     </TouchableOpacity>
   );
@@ -32,17 +44,20 @@ const LogoutButton: React.FC = () => {
 
 const styles = StyleSheet.create({
   logoutButton: {
+    width: "100%",
     paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "#DC2626", // Màu đỏ cho logout
+    paddingHorizontal: 16,
     borderRadius: 999,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DC2626",
     justifyContent: "center",
     alignItems: "center",
   },
   logoutButtonText: {
-    color: "#FFFFFF",
+    color: "#DC2626",
     fontWeight: "600",
-    fontSize: 16,
+    fontSize: 14,
   },
 });
 
