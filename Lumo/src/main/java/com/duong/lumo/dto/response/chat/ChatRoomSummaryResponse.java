@@ -9,15 +9,32 @@ import java.time.LocalDateTime;
 @Getter
 @Builder
 public class ChatRoomSummaryResponse {
-
+    // việc tách ra 1 và 2 để tiện cho fe hiển thị khi đứng ở góc nhìn người đối diện
     private Integer id;
-    private ChatRoomType type;
+    private ChatRoomType type; // DIRECT | GROUP
 
-    private String name;       // với DIRECT có thể là tên người kia
-    private String avatarUrl;  // avatar phòng hoặc avatar người kia
+    private String groupName; // direct = null
 
-    private String lastMessagePreview;
-    private LocalDateTime lastMessageAt;
+    private Integer accountId1;
+    private Integer accountId2;
 
-    private Integer unreadCount; // để dành sau này, tạm thời có thể set 0
+    private String accountName1;
+    private String accountName2;
+
+    private String groupAvatar;
+    private String accountAvatar1;
+    private String accountAvatar2;
+
+    private String lastMessagePreview1;
+    private String lastMessagePreview2;
+
+    private LocalDateTime lastMessageAt; // max(lastMessageAt1, lastMessageAt2)
+    private LocalDateTime lastMessageAt1;
+    private LocalDateTime lastMessageAt2;
+
+    private Integer unreadCount1;
+    private Integer unreadCount2;
+
+    private Integer lastSenderId;
+
 }

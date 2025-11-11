@@ -40,3 +40,17 @@ VALUES
     (12, 3),
     (13, 3),
     (14, 3);
+
+
+insert into reaction (name, symbol)
+values
+    ('Love', '❤️'),
+    ('Like', '👍'),
+    ('Haha', '😂'),
+    ('Wow', '😮'),
+    ('Sad', '😢'),
+    ('Pray', '🙏'),
+    ('Angry', '😡'),
+    ('Fire', '🔥'),
+    ('Clap', '👏'),
+    ('Star', '⭐');

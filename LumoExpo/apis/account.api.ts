@@ -58,8 +58,14 @@ export async function logoutAccount(): Promise<ApiResponse<string>> {
   }
 }
 
+/**
+ * Get current logged-in user profile
+ * @returns MeProfile object with user details
+ */
 export async function getMeProfile(): Promise<MeProfile> {
-  const res = await axiosInstance.get<ApiResponse<MeProfile>>("/accounts/me");
+  const res = await axiosInstance.get<ApiResponse<MeProfile>>(
+    `${API_VERSION}/accounts/me`
+  );
 
   if (!res.data.success || !res.data.data) {
     throw new Error(res.data.message || "Failed to load profile");
