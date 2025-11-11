@@ -6,6 +6,7 @@ import com.duong.lumo.dto.request.chat.CreateGroupRoomRequest;
 import com.duong.lumo.dto.response.ApiResponse;
 import com.duong.lumo.dto.response.chat.ChatRoomSummaryResponse;
 import com.duong.lumo.dto.response.page.PaginationResponse;
+import com.duong.lumo.model.enums.ChatRoomFilter;
 
 public interface ChatRoomService {
     ApiResponse<ChatRoomSummaryResponse> openDirectRoom(
@@ -18,9 +19,13 @@ public interface ChatRoomService {
             AccountPrincipal principal
     );
 
-    ApiResponse<PaginationResponse<ChatRoomSummaryResponse>> getMyRooms(
+    public ApiResponse<PaginationResponse<ChatRoomSummaryResponse>> getMyRooms(
+            String keyword,
+            ChatRoomFilter filter,
             int page,
             int size,
             AccountPrincipal principal
     );
+
+
 }

@@ -9,15 +9,19 @@ import com.duong.lumo.dto.response.page.PaginationDTO;
 import com.duong.lumo.dto.response.page.PaginationResponse;
 import com.duong.lumo.exception.BadRequestException;
 import com.duong.lumo.model.entity.Account;
+import com.duong.lumo.model.entity.chat.ChatMessage;
 import com.duong.lumo.model.entity.chat.ChatRoom;
 import com.duong.lumo.model.entity.chat.ChatRoomParticipant;
 import com.duong.lumo.model.entity.ids.ChatRoomParticipantId;
 import com.duong.lumo.model.enums.BlockType;
 import com.duong.lumo.model.enums.ChatParticipantRole;
+import com.duong.lumo.model.enums.ChatRoomFilter;
 import com.duong.lumo.model.enums.ChatRoomType;
 import com.duong.lumo.repository.account.AccountRepo;
+import com.duong.lumo.repository.chat.ChatMessageRepo;
 import com.duong.lumo.repository.chat.ChatRoomParticipantRepo;
 import com.duong.lumo.repository.chat.ChatRoomRepo;
+import com.duong.lumo.repository.chat.MessageReceiptRepo;
 import com.duong.lumo.repository.friendship.BlockedAccountRepo;
 import com.duong.lumo.services.ChatRoomService;
 import jakarta.transaction.Transactional;
@@ -29,6 +33,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -42,6 +47,8 @@ public class ChatRoomServiceImpl implements ChatRoomService {
     private final AccountRepo accountRepo;
     private final ChatRoomParticipantRepo chatRoomParticipantRepo;
     private final BlockedAccountRepo blockedAccountRepo;
+    private final ChatMessageRepo chatMessageRepo;
+    private final MessageReceiptRepo messageReceiptRepo;
 
     // ================== CREATE ROOMS ==================
 
@@ -135,40 +142,70 @@ public class ChatRoomServiceImpl implements ChatRoomService {
 
     // ================== GET ROOMS  ==================
 
+
     @Override
     public ApiResponse<PaginationResponse<ChatRoomSummaryResponse>> getMyRooms(
+            String keyword,
+            ChatRoomFilter filter,
             int page,
             int size,
             AccountPrincipal principal
     ) {
         Integer currentId = principal.getId();
 
+        if (page < 0) page = 0;
+        if (size <= 0) size = 10;
+
+        String kw = (keyword == null) ? "" : keyword.trim();
+        ChatRoomFilter effectiveFilter = (filter == null) ? ChatRoomFilter.ALL : filter;
+        String filterValue = effectiveFilter.name(); // -> "ALL" | "UNREAD" | "GROUP"
+
         Pageable pageable = PageRequest.of(
-                Math.max(page, 0),
-                Math.max(size, 1),
+                page,
+                size,
                 Sort.by(Sort.Direction.DESC, "updatedAt")
         );
 
-        Page<ChatRoom> rooms = chatRoomRepo.findByParticipant(currentId, pageable);
+        Page<ChatRoom> roomPage = chatRoomRepo.searchMyRooms(
+                currentId,
+                kw,
+                filterValue,
+                pageable
+        );
 
-        List<ChatRoomSummaryResponse> items = rooms.getContent().stream()
-                .map(room -> toRoomSummary(room, getAccountOrThrow(currentId)))
-                .collect(Collectors.toList());
+        Account currentUser = getAccountOrThrow(currentId);
+
+        List<ChatRoomSummaryResponse> items = roomPage.getContent().stream()
+                .map(room -> toRoomSummary(room, currentUser))
+                .toList();
 
         PaginationDTO paginationDTO = PaginationDTO.builder()
-                .currentPage(rooms.getNumber())
-                .pageSize(rooms.getSize())
-                .totalPages(rooms.getTotalPages())
-                .totalItems(rooms.getTotalElements())
+                .currentPage(roomPage.getNumber())
+                .pageSize(roomPage.getSize())
+                .totalPages(roomPage.getTotalPages() == 0 ? 1 : roomPage.getTotalPages())
+                .totalItems(roomPage.getTotalElements())
                 .build();
 
-        PaginationResponse<ChatRoomSummaryResponse> res = PaginationResponse.<ChatRoomSummaryResponse>builder()
-                .items(items)
-                .pagination(paginationDTO)
-                .build();
+        PaginationResponse<ChatRoomSummaryResponse> res =
+                PaginationResponse.<ChatRoomSummaryResponse>builder()
+                        .items(items)
+                        .pagination(paginationDTO)
+                        .build();
 
-        return ApiResponse.success(res, "Get chat rooms successfully.");
+        String message;
+        if (kw.isBlank() && effectiveFilter == ChatRoomFilter.ALL) {
+            message = "Get chat rooms successfully.";
+        } else if (!kw.isBlank()) {
+            message = "Search chat rooms successfully.";
+        } else if (effectiveFilter == ChatRoomFilter.UNREAD) {
+            message = "Get unread chat rooms successfully.";
+        } else { // GROUP
+            message = "Get group chat rooms successfully.";
+        }
+
+        return ApiResponse.success(res, message);
     }
+
 
 
     // helper ---------------------------------
@@ -206,38 +243,182 @@ public class ChatRoomServiceImpl implements ChatRoomService {
     }
 
     private ChatRoomSummaryResponse toRoomSummary(ChatRoom room, Account currentUser) {
-        String name;
-        String avatarUrl;
+        // Lấy participant kèm account để tránh lazy N+1
+        List<ChatRoomParticipant> participants =
+                chatRoomParticipantRepo.findByRoomIdWithAccount(room.getId());
+
+        // Lấy tin nhắn cuối cùng (nếu có)
+        ChatMessage lastMessage = findLastMessage(room.getId());
+
+        LocalDateTime lastMessageAt =
+                lastMessage != null ? lastMessage.getCreatedAt() : room.getUpdatedAt();
+
+        Integer lastSenderId = (lastMessage != null && lastMessage.getSender() != null)
+                ? lastMessage.getSender().getId()
+                : null;
 
         if (room.getType() == ChatRoomType.DIRECT) {
-            // Tìm participant còn lại trong phòng
-            Account other = room.getParticipants().stream()
+            // DIRECT: cần 2 account tương ứng account1 / account2
+            List<Account> accounts = participants.stream()
                     .map(ChatRoomParticipant::getAccount)
-                    .filter(acc -> !acc.getId().equals(currentUser.getId()))
-                    .findFirst()
-                    // fallback nếu có lỗi dữ liệu thì vẫn không để null
-                    .orElse(currentUser);
+                    .distinct()
+                    .sorted(Comparator.comparing(Account::getId))
+                    .toList();
 
-            name = other.getDisplayName();
-            avatarUrl = other.getAvatarUrl();
+            if (accounts.size() < 2) {
+                // fallback nhẹ, tránh nổ app, nhưng về logic thì DIRECT phải luôn có 2 người
+                Account only = accounts.get(0);
+                int unreadOnly = getUnreadCount(room.getId(), only.getId());
+
+                String previewOnly = buildLastMessagePreview(lastMessage, only);
+
+                return ChatRoomSummaryResponse.builder()
+                        .id(room.getId())
+                        .type(room.getType())
+                        .groupName(null)
+
+                        .accountId1(only.getId())
+                        .accountId2(null)
+                        .accountName1(only.getDisplayName())
+                        .accountName2(null)
+
+                        .groupAvatar(null)
+                        .accountAvatar1(only.getAvatarUrl())
+                        .accountAvatar2(null)
+
+                        .lastMessagePreview1(previewOnly)
+                        .lastMessagePreview2(previewOnly)
+
+                        .lastMessageAt(lastMessageAt)
+                        .lastMessageAt1(lastMessageAt)
+                        .lastMessageAt2(lastMessageAt)
+
+                        .unreadCount1(unreadOnly)
+                        .unreadCount2(0)
+
+                        .lastSenderId(lastSenderId)
+                        .build();
+            }
+
+            Account acc1 = accounts.get(0);
+            Account acc2 = accounts.get(1);
+
+            String preview1 = buildLastMessagePreview(lastMessage, acc1);
+            String preview2 = buildLastMessagePreview(lastMessage, acc2);
+
+            int unread1 = getUnreadCount(room.getId(), acc1.getId());
+            int unread2 = getUnreadCount(room.getId(), acc2.getId());
+
+            return ChatRoomSummaryResponse.builder()
+                    .id(room.getId())
+                    .type(room.getType())
+                    .groupName(null) // direct thì luôn null
+
+                    .accountId1(acc1.getId())
+                    .accountId2(acc2.getId())
+                    .accountName1(acc1.getDisplayName())
+                    .accountName2(acc2.getDisplayName())
+
+                    .groupAvatar(null)
+                    .accountAvatar1(acc1.getAvatarUrl())
+                    .accountAvatar2(acc2.getAvatarUrl())
+
+                    .lastMessagePreview1(preview1)
+                    .lastMessagePreview2(preview2)
+
+                    .lastMessageAt(lastMessageAt) // chung, dùng để sort list
+                    .lastMessageAt1(lastMessageAt)
+                    .lastMessageAt2(lastMessageAt)
+
+                    .unreadCount1(unread1)
+                    .unreadCount2(unread2)
+
+                    .lastSenderId(lastSenderId)
+                    .build();
+
         } else {
-            name = room.getName();
-            avatarUrl = room.getAvatarUrl();
+            // GROUP: ưu tiên thông tin nhóm + unread của currentUser
+            String previewForCurrent = buildLastMessagePreview(lastMessage, currentUser);
+            int unreadForCurrent = getUnreadCount(room.getId(), currentUser.getId());
+
+            return ChatRoomSummaryResponse.builder()
+                    .id(room.getId())
+                    .type(room.getType())
+
+                    .groupName(room.getName())
+
+                    // Ở group: account1 = currentUser, account2 để null (không dùng)
+                    .accountId1(currentUser.getId())
+                    .accountId2(null)
+                    .accountName1(currentUser.getDisplayName())
+                    .accountName2(null)
+
+                    .groupAvatar(room.getAvatarUrl())
+                    .accountAvatar1(currentUser.getAvatarUrl())
+                    .accountAvatar2(null)
+
+                    .lastMessagePreview1(previewForCurrent)
+                    .lastMessagePreview2(previewForCurrent)
+
+                    .lastMessageAt(lastMessageAt)
+                    .lastMessageAt1(lastMessageAt)
+                    .lastMessageAt2(lastMessageAt)
+
+                    .unreadCount1(unreadForCurrent)
+                    .unreadCount2(0)
+
+                    .lastSenderId(lastSenderId)
+                    .build();
+        }
+    }
+
+
+    private ChatMessage findLastMessage(Integer roomId) {
+        Page<ChatMessage> page = chatMessageRepo.findByRoomIdOrderByCreatedAtDesc(
+                roomId,
+                PageRequest.of(0, 1)
+        );
+
+        if (page.hasContent()) {
+            return page.getContent().get(0);
+        }
+        return null;
+    }
+    private int getUnreadCount(Integer roomId, Integer accountId) {
+        if (accountId == null) {
+            return 0;
+        }
+        long count = messageReceiptRepo.countUnreadByRoomAndAccount(roomId, accountId);
+        if (count > Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) count;
+    }
+    private String buildLastMessagePreview(ChatMessage message, Account viewer) {
+        if (message == null) {
+            return null;
         }
 
-        // TODO: sau này tính lastMessagePreview/lastMessageAt cho đẹp
-        String lastMessagePreview = null;
-        LocalDateTime lastMessageAt = room.getUpdatedAt();
+        String base;
+        if (message.getContent() != null && !message.getContent().isBlank()) {
+            base = message.getContent();
+        } else if (message.getAttachmentUrl() != null) {
+            base = "[Tệp đính kèm]";
+        } else {
+            base = "[Tin nhắn]";
+        }
 
-        return ChatRoomSummaryResponse.builder()
-                .id(room.getId())
-                .type(room.getType())
-                .name(name)
-                .avatarUrl(avatarUrl)
-                .lastMessagePreview(lastMessagePreview)
-                .lastMessageAt(lastMessageAt)
-                .unreadCount(0)
-                .build();
+        boolean isSender = message.getSender() != null
+                && message.getSender().getId().equals(viewer.getId());
+
+        if (isSender) {
+            return "Bạn: " + base;
+        } else if (message.getSender() != null
+                && message.getSender().getDisplayName() != null) {
+            return message.getSender().getDisplayName() + ": " + base;
+        } else {
+            return base;
+        }
     }
 
 }

@@ -3,13 +3,26 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-const ChatHeader = () => {
+type ChatHeaderProps = {
+  name?: string;
+  avatarUrl?: string;
+  roomId?: string;
+  type?: "DIRECT" | "GROUP";
+};
+
+const ChatHeader: React.FC<ChatHeaderProps> = ({
+  name = "User",
+  avatarUrl = "",
+  roomId,
+  type = "DIRECT",
+}) => {
   const router = useRouter();
 
-  const name = "Nguyễn Văn Đoan";
-  const avatarUrl = ""; // để trống thì sẽ hiển thị ký tự đầu
   const getInitial = (fullName: string) =>
     fullName.trim().charAt(0).toUpperCase();
+
+  // Kiểm tra có avatar URL hợp lệ không
+  const hasAvatar = avatarUrl && avatarUrl.trim() !== "";
 
   return (
     <View style={styles.container}>
@@ -20,7 +33,7 @@ const ChatHeader = () => {
 
       {/* Avatar và tên */}
       <View style={styles.profile}>
-        {avatarUrl ? (
+        {hasAvatar ? (
           <Image source={{ uri: avatarUrl }} style={styles.avatar} />
         ) : (
           <View style={styles.avatarFallback}>
