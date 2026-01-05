@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,6 +11,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useWebSocketChat } from "@/hooks/chat/useWebSocketChat";
+import { ChatMessageResponse } from "@/apis/chat.api";
+import { useChatMessages } from "@/hooks/chat/chat.hooks";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // ============= TYPES =============
 type MessageStatus = "sending" | "sent" | "delivered" | "read";
@@ -97,11 +101,19 @@ const formatDateSeparator = (date: Date): string => {
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
 
-  const isToday = date.toDateString() === today.toDateString();
-  const isYesterday = date.toDateString() === yesterday.toDateString();
+  // Normalize dates to compare only date part (ignore time)
+  const normalizeDate = (d: Date) => {
+    const normalized = new Date(d);
+    normalized.setHours(0, 0, 0, 0);
+    return normalized.getTime();
+  };
 
-  if (isToday) return "Today";
-  if (isYesterday) return "Yesterday";
+  const messageDate = normalizeDate(date);
+  const todayNormalized = normalizeDate(today);
+  const yesterdayNormalized = normalizeDate(yesterday);
+
+  if (messageDate === todayNormalized) return "Today";
+  if (messageDate === yesterdayNormalized) return "Yesterday";
 
   const day = date.getDate().toString().padStart(2, "0");
   const month = (date.getMonth() + 1).toString().padStart(2, "0");
@@ -111,10 +123,27 @@ const formatDateSeparator = (date: Date): string => {
 
 const shouldShowDateSeparator = (
   current: Message,
-  previous: Message | null
+  next: Message | null
 ): boolean => {
-  if (!previous) return true;
-  return current.timestamp.toDateString() !== previous.timestamp.toDateString();
+  // For inverted list (newest first), show separator when:
+  // 1. It's the last item (oldest message) - always show
+  // 2. Current and next message are on DIFFERENT days
+  
+  if (!next) return true; // Last item (oldest message)
+  
+  // Normalize dates to compare only date part (yyyy-mm-dd)
+  const getCurrentDate = (d: Date) => {
+    const year = d.getFullYear();
+    const month = (d.getMonth() + 1).toString().padStart(2, '0');
+    const day = d.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  
+  const currentDate = getCurrentDate(current.timestamp);
+  const nextDate = getCurrentDate(next.timestamp);
+  
+  // Show separator only when dates are different
+  return currentDate !== nextDate;
 };
 
 // ============= THEME =============
@@ -136,12 +165,127 @@ const COLORS = {
 };
 
 // ============= COMPONENT =============
-const ChatContent: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+interface ChatContentProps {
+  roomId: string;
+}
+
+const ChatContent: React.FC<ChatContentProps> = ({ roomId }) => {
+  // WebSocket integration for real-time messages
+  const { messages: wsMessages, isConnected } = useWebSocketChat(roomId);
+  
+  // REST API integration for initial messages
+  const {
+    messages: apiMessages,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useChatMessages(roomId ? Number(roomId) : null, 20);
+  
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const flatListRef = useRef<FlatList>(null);
-  const oldestMessageId = useRef(initialMessages.length);
+
+  // Get current user ID from JWT token
+  useEffect(() => {
+    const getUserIdFromToken = async () => {
+      try {
+        const token = await AsyncStorage.getItem("access_token_v1");
+        console.log("[ChatContent] Token from storage:", token ? "exists" : "null");
+        
+        if (!token) {
+          console.log("[ChatContent] No token found");
+          return;
+        }
+        
+        // Decode JWT token (format: header.payload.signature)
+        const parts = token.split('.');
+        if (parts.length !== 3) {
+          console.error("[ChatContent] Invalid token format");
+          return;
+        }
+        
+        // Decode base64 payload
+        const payload = JSON.parse(atob(parts[1]));
+        console.log("[ChatContent] Decoded token payload:", payload);
+        
+        if (payload.id) {
+          setCurrentUserId(payload.id);
+          console.log("[ChatContent] Set userId from token:", payload.id);
+        } else {
+          console.warn("[ChatContent] No id field in token payload");
+        }
+      } catch (error) {
+        console.error("[ChatContent] Error decoding token:", error);
+      }
+    };
+    
+    getUserIdFromToken();
+  }, []);
+
+  // Log API messages
+  useEffect(() => {
+    console.log("[ChatContent] API messages count:", apiMessages.length);
+    console.log("[ChatContent] API messages:", apiMessages);
+  }, [apiMessages]);
+
+  // Log WebSocket messages
+  useEffect(() => {
+    console.log("[ChatContent] WebSocket messages count:", wsMessages.length);
+    console.log("[ChatContent] WebSocket messages:", wsMessages);
+  }, [wsMessages]);
+
+  // Map API message to UI message format
+  const mapToUIMessage = useCallback(
+    (apiMsg: ChatMessageResponse): Message => {
+      const isMe = currentUserId ? apiMsg.senderId === currentUserId : false;
+      console.log(`[ChatContent] Mapping message ${apiMsg.id}: senderId=${apiMsg.senderId}, currentUserId=${currentUserId}, isMe=${isMe}`);
+      return {
+        id: apiMsg.id.toString(),
+        text: apiMsg.content,
+        timestamp: new Date(apiMsg.createdAt),
+        sender: isMe ? "me" : "other",
+        status: isMe ? "sent" : undefined,
+        senderName: apiMsg.senderDisplayName,
+        senderAvatar: apiMsg.senderAvatarUrl || undefined,
+      };
+    },
+    [currentUserId]
+  );
+
+  // Merge API messages and WebSocket messages
+  useEffect(() => {
+    console.log("[ChatContent] Merge effect triggered - currentUserId:", currentUserId);
+    if (!currentUserId) {
+      console.log("[ChatContent] Skipping merge - no currentUserId");
+      return;
+    }
+
+    // Map both sources to UI format
+    const apiUIMessages = apiMessages.map(mapToUIMessage);
+    const wsUIMessages = wsMessages.map(mapToUIMessage);
+    
+    console.log("[ChatContent] API UI messages:", apiUIMessages.length);
+    console.log("[ChatContent] WS UI messages:", wsUIMessages.length);
+    
+    // Combine and deduplicate
+    const combined = [...wsUIMessages, ...apiUIMessages];
+    const unique = combined.filter(
+      (msg, index, self) => self.findIndex((m) => m.id === msg.id) === index
+    );
+    
+    console.log("[ChatContent] Combined messages:", combined.length);
+    console.log("[ChatContent] Unique messages:", unique.length);
+    
+    // Sort by timestamp (newest first for inverted list)
+    const sorted = unique.sort(
+      (a, b) => b.timestamp.getTime() - a.timestamp.getTime()
+    );
+    
+    console.log("[ChatContent] Final sorted messages:", sorted.length);
+    console.log("[ChatContent] Setting messages state:", sorted);
+    setMessages(sorted);
+  }, [apiMessages, wsMessages, mapToUIMessage, currentUserId]);
 
   // Popover state
   const [popover, setPopover] = useState<PopoverState>({
@@ -198,39 +342,17 @@ const ChatContent: React.FC = () => {
   };
 
   const loadMoreMessages = useCallback(() => {
-    if (loading || !hasMore) return;
-
-    setLoading(true);
-
-    // Simulate API call to load older messages
-    setTimeout(() => {
-      const oldestTimestamp =
-        messages[messages.length - 1]?.timestamp || new Date();
-      const newMessages = Array.from({ length: 15 }, (_, i) => {
-        const id = oldestMessageId.current + i;
-        return generateMockMessage(id, oldestTimestamp);
-      });
-
-      oldestMessageId.current += 15;
-      setMessages((prev) => [...prev, ...newMessages]);
-      setLoading(false);
-
-      // Stop loading after reaching ~100 messages
-      if (oldestMessageId.current > 100) {
-        setHasMore(false);
-      }
-    }, 1200);
-  }, [loading, hasMore, messages]);
+    if (isFetchingNextPage || !hasNextPage) return;
+    fetchNextPage();
+  }, [isFetchingNextPage, hasNextPage, fetchNextPage]);
 
   const renderDateSeparator = (date: Date) => (
     <View style={styles.dateSeparatorContainer}>
-      <View style={styles.dateSeparatorLine} />
       <View style={styles.dateSeparatorBadge}>
         <Text style={styles.dateSeparatorText}>
           {formatDateSeparator(date)}
         </Text>
       </View>
-      <View style={styles.dateSeparatorLine} />
     </View>
   );
 
@@ -299,8 +421,6 @@ const ChatContent: React.FC = () => {
 
     return (
       <>
-        {showDateSeparator && renderDateSeparator(item.timestamp)}
-
         <View
           style={[
             styles.messageRow,
@@ -377,12 +497,15 @@ const ChatContent: React.FC = () => {
             )}
           </View>
         </View>
+
+        {/* Date separator - render AFTER message, appears BEFORE on inverted list */}
+        {showDateSeparator && renderDateSeparator(item.timestamp)}
       </>
     );
   };
 
   const renderFooter = () => {
-    if (!loading) return null;
+    if (!isFetchingNextPage) return null;
     return (
       <View style={styles.loaderContainer}>
         <ActivityIndicator size="small" color={COLORS.loaderColor} />
@@ -625,27 +748,27 @@ const styles = StyleSheet.create({
 
   // Date Separator
   dateSeparatorContainer: {
-    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     marginVertical: 16,
-    paddingHorizontal: 8,
-  },
-  dateSeparatorLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: COLORS.dateSeparatorBg,
   },
   dateSeparatorBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
     backgroundColor: COLORS.dateSeparatorBg,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginHorizontal: 12,
+    borderRadius: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   dateSeparatorText: {
     fontSize: 12,
     fontWeight: "600",
     color: COLORS.dateSeparator,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
 
   // Loader
@@ -665,6 +788,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 32,
+    transform: [{ scaleY: -1 }],
   },
   emptyText: {
     fontSize: 18,

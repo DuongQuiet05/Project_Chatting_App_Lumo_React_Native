@@ -50,6 +50,9 @@ public class ChatMessage extends BaseObject {
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
+    @Column(name = "`system`", nullable = false)
+    private boolean system = false; // true nếu là tin nhắn hệ thống
+
 
     @Column(name = "reply_to_message_id")
     private Long replyToMessageId;

@@ -11,9 +11,12 @@ import java.util.Optional;
 
 public interface ChatRoomParticipantRepo extends JpaRepository<ChatRoomParticipant, ChatRoomParticipantId> {
 
-    Optional<ChatRoomParticipant> findByRoomIdAndAccountId(Integer roomId, Integer accountId);
+    @Query("select p from ChatRoomParticipant p where p.room.id = :roomId and p.account.id = :accountId")
+    Optional<ChatRoomParticipant> findByRoomIdAndAccountId(@Param("roomId") Integer roomId, @Param("accountId") Integer accountId);
 
-    List<ChatRoomParticipant> findByRoomId(Integer roomId);
+
+    @Query("select p from ChatRoomParticipant p where p.room.id = :roomId")
+    List<ChatRoomParticipant> findByRoomId(@Param("roomId") Integer roomId);
 
     boolean existsByRoom_IdAndAccount_Id(Integer roomId, Integer accountId);
 

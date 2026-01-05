@@ -4,6 +4,7 @@ import { useLogin } from "@/hooks/auth/useLogin";
 import { LoginData } from "@/interface/dto/response/account/loginDataResponse";
 import { ApiResponse } from "@/interface/dto/response/apiResponse";
 import { setAccessToken } from "@/utils/auth/authStorage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -138,6 +139,13 @@ export default function LoginScreen() {
 
       if (res.success && res.data?.accessToken) {
         await setAccessToken(res.data.accessToken);
+        
+        // Save userId to AsyncStorage for chat functionality
+        if (res.data.id) {
+          await AsyncStorage.setItem("userId", res.data.id.toString());
+          console.log("[Login] Saved userId to storage:", res.data.id);
+        }
+        
         // nếu thích thì có thể Alert nhẹ:
         // Alert.alert("Thành công", res.message || "Login successful");
         router.replace("/(tabs)");

@@ -10,6 +10,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 /**
  * Hook để fetch messages của một chat room với infinite scroll
@@ -46,6 +47,24 @@ export function useChatMessages(roomId: number | null, pageSize: number = 20) {
 
   // Flatten tất cả pages thành một mảng messages
   const messages = query.data?.pages?.flatMap((page) => page.items) ?? [];
+
+  // Log for debugging
+  useEffect(() => {
+    console.log("[useChatMessages] Query status:", {
+      isLoading: query.isLoading,
+      isError: query.isError,
+      error: query.error,
+      errorMessage: query.error?.message,
+      errorResponse: query.error?.response?.data,
+      pagesCount: query.data?.pages?.length,
+      messagesCount: messages.length,
+    });
+    
+    if (query.isError && query.error) {
+      console.error("[useChatMessages] Full error:", query.error);
+      console.error("[useChatMessages] Error response:", query.error?.response);
+    }
+  }, [query.isLoading, query.isError, query.error, query.data?.pages?.length, messages.length]);
 
   return {
     messages, // Mảng tất cả messages đã flatten

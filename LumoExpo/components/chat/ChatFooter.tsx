@@ -9,16 +9,30 @@ import {
   View,
 } from "react-native";
 
-const ChatFooter = () => {
+interface ChatFooterProps {
+  roomId: string;
+  onSendMessage?: (content: string) => void;
+}
+
+const ChatFooter: React.FC<ChatFooterProps> = ({ roomId, onSendMessage }) => {
   const [text, setText] = useState("");
 
   const handleChangeText = (value: string) => {
     setText(value);
   };
 
-  const handleSendLike = () => {
-    // Sau này bạn xử lý gửi like hoặc gửi message ở đây
-    console.log("Send like or message:", text);
+  const handleSend = () => {
+    if (!text.trim()) return;
+    
+    // Call parent callback if provided
+    if (onSendMessage) {
+      onSendMessage(text.trim());
+    } else {
+      console.log("Send message:", text);
+    }
+    
+    // Clear input
+    setText("");
   };
 
   return (
@@ -59,7 +73,7 @@ const ChatFooter = () => {
         </View>
 
         {/* Nút like bên phải */}
-        <Pressable style={styles.iconButton} onPress={handleSendLike}>
+        <Pressable style={styles.iconButton} onPress={handleSend}>
           <Ionicons name="thumbs-up" size={22} color="#2e8a8a" />
         </Pressable>
       </View>
